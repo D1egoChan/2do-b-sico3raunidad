@@ -1,0 +1,237 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plataforma de Matemáticas - 2º Básico</title>
+    <!-- Tailwind CSS para el diseño responsive y moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Fórmulas Matemáticas -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        /* Estilos Globales y de Animación */
+        body { font-family: 'Inter', system-ui, sans-serif; overflow: hidden; }
+        .view-section { display: none; height: 100%; overflow-y: auto; padding-bottom: 4rem; }
+        .view-section.active { display: block; animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Scrollbars personalizados */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Estilos matemáticos compartidos */
+        .math-font { font-family: 'Cambria Math', 'Times New Roman', serif; }
+        .math-curve, circle, text, line { transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        .grid-line { stroke: #e2e8f0; stroke-width: 1; }
+        .axis-line { stroke: #475569; stroke-width: 2; }
+        input[type="number"] { transition: border-color 0.3s; }
+        
+        /* Animaciones para inecuaciones */
+        @keyframes pop { 0% { transform: scale(0.95); opacity: 0; } 50% { transform: scale(1.05); } 100% { transform: scale(1); opacity: 1; } }
+        .animate-pop { animation: pop 0.3s ease-out forwards; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        .animate-shake { animation: shake 0.4s ease-in-out; }
+        
+        /* Range slider */
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 24px; width: 24px; border-radius: 50%; background: #4f46e5; cursor: pointer; margin-top: -8px; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 8px; cursor: pointer; background: #cbd5e1; border-radius: 4px; }
+
+        /* Gauss Styles Scoped */
+        .gauss-eq-row { display: flex; align-items: center; justify-content: center; gap: 15px; font-family: 'Cambria Math', serif; font-size: 2rem; width: 100%; flex-wrap: wrap; }
+        .gauss-fraction { display: flex; flex-direction: column; align-items: center; margin: 0 10px; }
+        .gauss-num { padding: 0 5px; border-bottom: 3px solid #0f172a; display: flex; align-items: center; gap: 10px; }
+        .gauss-den { padding-top: 5px; font-weight: bold; }
+        .gauss-box { background: #f1f5f9; border: 2px solid #cbd5e1; padding: 5px 15px; border-radius: 8px; font-weight: bold; color: #0369a1; }
+        .gauss-box.highlight { background: #e0f2fe; border-color: #0369a1; box-shadow: 0 0 10px rgba(3,105,161,0.3); transform: scale(1.05); }
+    </style>
+</head>
+<body class="bg-slate-100 flex flex-col md:flex-row h-screen w-full overflow-hidden">
+
+    <!-- OVERLAY MOBILE -->
+    <div id="mobile-overlay" class="fixed inset-0 bg-slate-900/60 z-40 hidden backdrop-blur-sm transition-opacity" onclick="toggleMenu()"></div>
+
+    <!-- SIDEBAR MENU -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-50 w-72 bg-slate-900 text-slate-300 transform -translate-x-full md:translate-x-0 transition-transform duration-300 flex flex-col shadow-2xl md:shadow-none">
+        <div class="h-16 flex items-center justify-between px-6 bg-slate-950 border-b border-slate-800">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-graduation-cap text-indigo-500 text-2xl"></i>
+                <span class="text-lg font-bold text-white tracking-wider">2º BÁSICO</span>
+            </div>
+            <button class="md:hidden text-slate-400 hover:text-white" onclick="toggleMenu()"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        <div class="p-4 text-xs font-bold text-slate-500 uppercase tracking-widest border-b border-slate-800/50">Laboratorios y Retos</div>
+        
+        <nav class="flex-1 overflow-y-auto p-3 space-y-1" id="menu-nav">
+            <button onclick="openView('home', this)" class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all text-sm font-bold bg-indigo-600 text-white shadow-md">
+                <i class="fas fa-home w-5 text-center"></i> Inicio
+            </button>
+            <button onclick="openView('lin', this)" class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all text-sm font-medium hover:bg-slate-800 hover:text-white text-slate-400">
+                <i class="fas fa-chart-line w-5 text-center text-violet-400"></i> Función Lineal
+            </button>
+            <button onclick="openView('cub', this)" class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all text-sm font-medium hover:bg-slate-800 hover:text-white text-slate-400">
+                <i class="fas fa-wave-square w-5 text-center text-rose-400"></i> Función Cúbica
+            </button>
+            <button onclick="openView('in1', this)" class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all text-sm font-medium hover:bg-slate-800 hover:text-white text-slate-400">
+                <i class="fas fa-balance-scale-left w-5 text-center text-emerald-400"></i> Lab. Inecuaciones
+            </button>
+            <button onclick="openView('in2', this)" class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all text-sm font-medium hover:bg-slate-800 hover:text-white text-slate-400">
+                <i class="fas fa-trophy w-5 text-center text-amber-400"></i> Reto Inecuaciones
+            </button>
+            <button onclick="openView('ret', this)" class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all text-sm font-medium hover:bg-slate-800 hover:text-white text-slate-400">
+                <i class="fas fa-brain w-5 text-center text-indigo-400"></i> Mates en Acción
+            </button>
+            <button onclick="openView('sa1', this)" class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all text-sm font-medium hover:bg-slate-800 hover:text-white text-slate-400">
+                <i class="fas fa-arrow-up-1-9 w-5 text-center text-teal-400"></i> Término N-ésimo
+            </button>
+            <button onclick="openView('sa2', this)" class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all text-sm font-medium hover:bg-slate-800 hover:text-white text-slate-400">
+                <i class="fas fa-calculator w-5 text-center text-blue-400"></i> Calc. Sucesiones
+            </button>
+            <button onclick="openView('gs', this)" class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all text-sm font-medium hover:bg-slate-800 hover:text-white text-slate-400">
+                <i class="fas fa-plus-circle w-5 text-center text-sky-400"></i> Suma de Gauss
+            </button>
+        </nav>
+        <div class="p-4 text-center text-xs text-slate-600 bg-slate-950">Didáctico Multiplataforma</div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col h-full bg-slate-50 relative min-w-0">
+        
+        <!-- HEADER MOBILE -->
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center px-4 md:hidden shadow-sm z-30">
+            <button onclick="toggleMenu()" class="text-slate-600 hover:text-slate-900 p-2 mr-2"><i class="fas fa-bars text-xl"></i></button>
+            <h1 id="mobile-header-title" class="font-bold text-slate-800 text-lg truncate">Inicio</h1>
+        </header>
+
+        <!-- ==============================
+             VISTAS DE LA APLICACIÓN
+             ============================== -->
+
+        <!-- VISTA: HOME -->
+        <div id="view-home" class="view-section active w-full p-4 md:p-8">
+            <div class="max-w-5xl mx-auto space-y-8">
+                <div class="bg-gradient-to-r from-indigo-600 to-blue-500 rounded-3xl p-8 text-white shadow-lg text-center">
+                    <h2 class="text-3xl md:text-5xl font-black mb-4">¡Bienvenido al Laboratorio! 🚀</h2>
+                    <p class="text-lg text-indigo-100 max-w-2xl mx-auto">He integrado todos tus temas de 2º Básico en esta plataforma interactiva. Selecciona un tema en el menú lateral (o en el botón ☰ si estás en celular) para comenzar a explorar, graficar y resolver retos.</p>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition">
+                        <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-xl flex items-center justify-center text-2xl mb-4"><i class="fas fa-wave-square"></i></div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Curvas Cúbicas</h3>
+                        <p class="text-slate-600 text-sm">Explora cómo los coeficientes cambian la forma en 'S' del polinomio.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition">
+                        <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center text-2xl mb-4"><i class="fas fa-balance-scale"></i></div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Inecuaciones</h3>
+                        <p class="text-slate-600 text-sm">Aprende qué pasa cuando la balanza se inclina con gráficas interactivas.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition">
+                        <div class="w-12 h-12 bg-sky-100 text-sky-600 rounded-xl flex items-center justify-center text-2xl mb-4"><i class="fas fa-bolt"></i></div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Fórmula de Gauss</h3>
+                        <p class="text-slate-600 text-sm">Suma miles de números en segundos utilizando el truco del joven Gauss.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISTA: FUNCIÓN LINEAL -->
+        <div id="view-lin" class="view-section w-full p-4 md:p-8 bg-violet-50">
+            <div class="max-w-6xl mx-auto space-y-6">
+                <header class="text-center"><h1 class="text-3xl md:text-5xl font-extrabold text-violet-900 tracking-tight">Funciones Lineales</h1></header>
+                <section class="bg-white rounded-2xl shadow-lg border border-violet-300 overflow-hidden">
+                    <div class="bg-violet-800 p-4"><h2 class="text-xl font-bold text-white text-center">Laboratorio</h2></div>
+                    <div class="p-6 grid lg:grid-cols-12 gap-8 items-start">
+                        <div class="lg:col-span-5 space-y-6">
+                            <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                                <h3 class="font-bold text-slate-700 text-lg border-b pb-2">1. Arma tu función</h3>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div><label class="block text-sm font-bold text-blue-600 mb-1">Pendiente (m)</label><input type="number" id="lin_M" value="2" step="0.5" class="w-full text-xl text-center font-bold p-2 border-2 border-blue-200 rounded-lg"></div>
+                                    <div><label class="block text-sm font-bold text-red-500 mb-1">Intersección (b)</label><input type="number" id="lin_B" value="1" step="0.5" class="w-full text-xl text-center font-bold p-2 border-2 border-red-200 rounded-lg"></div>
+                                </div>
+                                <div class="text-center pt-2"><div id="lin_display" class="text-2xl font-bold text-slate-800 math-font mt-1"></div></div>
+                            </div>
+                            <div class="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                                <div class="bg-slate-800 p-3 text-white"><h3 class="font-bold text-center">2. Tabla de Valores</h3></div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-center border-collapse">
+                                        <thead><tr class="bg-slate-100 text-slate-600 border-b border-slate-200 text-sm"><th class="py-2 px-2 border-r border-slate-200 w-1/5 math-font italic font-bold">x</th><th class="py-2 px-2 border-r border-slate-200 w-3/5 math-font italic font-bold">f(x) = mx + b</th><th class="py-2 px-2 w-1/5 math-font italic font-bold">f(x)</th></tr></thead>
+                                        <tbody id="lin_table" class="math-font text-lg"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="lg:col-span-7 bg-white rounded-xl p-2 border border-slate-200 shadow-inner flex flex-col items-center justify-center relative min-h-[400px]">
+                            <svg id="lin_svg" width="100%" height="400" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" class="bg-slate-50 rounded-lg">
+                                <g id="lin_grid"></g>
+                                <line class="axis-line" x1="0" y1="200" x2="400" y2="200" />
+                                <line class="axis-line" x1="200" y1="0" x2="200" y2="400" />
+                                <text x="385" y="190" fill="#475569" font-weight="bold" font-family="math">x</text>
+                                <text x="210" y="15" fill="#475569" font-weight="bold" font-family="math">y</text>
+                                <line id="lin_line" stroke="#8b5cf6" stroke-width="4" stroke-linecap="round" />
+                                <g id="lin_points"></g>
+                            </svg>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- VISTA: FUNCIÓN CÚBICA -->
+        <div id="view-cub" class="view-section w-full p-4 md:p-8 bg-rose-50">
+            <div class="max-w-6xl mx-auto space-y-6">
+                <header class="text-center"><h1 class="text-3xl md:text-5xl font-extrabold text-rose-900 tracking-tight">Funciones Cúbicas</h1></header>
+                <section class="bg-white rounded-2xl shadow-lg border border-rose-300 overflow-hidden">
+                    <div class="bg-rose-800 p-4"><h2 class="text-xl font-bold text-white text-center">Laboratorio</h2></div>
+                    <div class="p-6 grid lg:grid-cols-12 gap-8 items-start">
+                        <div class="lg:col-span-5 space-y-6">
+                            <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                                <h3 class="font-bold text-slate-700 text-lg border-b pb-2">1. Ajusta los coeficientes</h3>
+                                <div class="grid grid-cols-4 gap-2">
+                                    <div><label class="block text-xs font-bold text-rose-600 mb-1 text-center">a</label><input type="number" id="cub_A" value="1" step="0.5" class="w-full text-lg text-center font-bold p-1 border-2 border-rose-200 rounded-lg"></div>
+                                    <div><label class="block text-xs font-bold text-blue-600 mb-1 text-center">b</label><input type="number" id="cub_B" value="0" step="0.5" class="w-full text-lg text-center font-bold p-1 border-2 border-blue-200 rounded-lg"></div>
+                                    <div><label class="block text-xs font-bold text-emerald-600 mb-1 text-center">c</label><input type="number" id="cub_C" value="-3" step="0.5" class="w-full text-lg text-center font-bold p-1 border-2 border-emerald-200 rounded-lg"></div>
+                                    <div><label class="block text-xs font-bold text-amber-500 mb-1 text-center">d</label><input type="number" id="cub_D" value="0" step="0.5" class="w-full text-lg text-center font-bold p-1 border-2 border-amber-200 rounded-lg"></div>
+                                </div>
+                                <div class="text-center pt-3"><div id="cub_display" class="text-xl font-bold text-slate-800 math-font mt-1 min-h-[2rem]"></div></div>
+                            </div>
+                            <div class="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                                <div class="bg-slate-800 p-3 text-white"><h3 class="font-bold text-center">2. Tabla de Valores</h3></div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-center border-collapse text-sm">
+                                        <thead><tr class="bg-slate-100 text-slate-600 border-b border-slate-200"><th class="py-2 px-1 border-r math-font italic font-bold">x</th><th class="py-2 px-1 border-r math-font italic font-bold">Sustitución</th><th class="py-2 px-1 math-font italic font-bold">f(x)</th></tr></thead>
+                                        <tbody id="cub_table" class="math-font text-base"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="lg:col-span-7 bg-white rounded-xl p-2 border border-slate-200 shadow-inner flex flex-col items-center justify-center relative min-h-[400px]">
+                            <svg id="cub_svg" width="100%" height="400" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" class="bg-slate-50 rounded-lg">
+                                <g id="cub_grid"></g>
+                                <line class="axis-line" x1="0" y1="200" x2="400" y2="200" />
+                                <line class="axis-line" x1="200" y1="0" x2="200" y2="400" />
+                                <path id="cub_curve" fill="none" stroke="#e11d48" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="math-curve" />
+                                <g id="cub_points"></g>
+                            </svg>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- VISTA: INECUACIONES 1 -->
+        <div id="view-in1" class="view-section w-full p-4 md:p-8">
+            <div class="max-w-5xl mx-auto space-y-8">
+                <header class="text-center"><h1 class="text-3xl md:text-5xl font-black text-indigo-900 mb-2">Dominando Inecuaciones ⚖️</h1></header>
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-indigo-600 px-6 py-4"><h2 class="text-xl font-bold text-white flex items-center gap-2"><span>🔍</span> ¿Qué es una Inecuación?</h2></div>
+                    <div class="p-6 grid md:grid-cols-2 gap-8 items-center">
+                        <div class="space-y-4">
+                            <p class="text-slate-600"
